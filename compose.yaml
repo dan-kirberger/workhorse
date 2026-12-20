@@ -1,0 +1,28 @@
+# Run on the gaming PC (Docker Desktop + NVIDIA GPU):
+#   docker compose up -d            # pull the published image
+#   docker compose up -d --build    # or build it here
+# Settings come from .env (copy .env.example).
+services:
+  workhorse:
+    image: ghcr.io/dan-kirberger/workhorse:latest
+    build: .
+    container_name: workhorse
+    restart: unless-stopped
+    ports:
+      - "${WORKHORSE_BIND:-0.0.0.0}:8770:8770"
+    environment:
+      WORKHORSE_TOKEN: ${WORKHORSE_TOKEN:?set WORKHORSE_TOKEN in .env}
+      WORKHORSE_ON_GAMING: ${WORKHORSE_ON_GAMING:-pause}
+      WORKHORSE_IDLE: ${WORKHORSE_IDLE:-300}
+    volumes:
+      - workhorse-models:/models  # downloaded model weights (~5 GB)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  workhorse-models:
