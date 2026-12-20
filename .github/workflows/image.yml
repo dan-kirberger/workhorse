@@ -1,0 +1,73 @@
+name: Image
+
+# Builds the CUDA image (~10 GB, ~15 min). Pushes to main and manual runs publish
+# ghcr.io/<owner>/workhorse as :latest, a date-time tag (UTC, e.g. :2026.12.19-1717) and
+# :sha-<commit>. Pull requests only build it, and only when the image inputs change.
+
+on:
+  push:
+    branches: [main]
+    paths: [Dockerfile, requirements-gpu.txt, pyproject.toml, src/**, .github/workflows/image.yml]
+  pull_request:
+    paths: [Dockerfile, requirements-gpu.txt, .github/workflows/image.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build${{ github.event_name != 'pull_request' && ' + publish' || '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
+    steps:
+      # The PyTorch CUDA base image alone is ~8 GB unpacked; the runner's default free disk
+      # (~14 GB) isn't enough for that plus the build.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/local/.ghcup
+          sudo docker image prune -af
+          df -h /
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - id: v
+        run: echo "version=$(date -u +%Y.%m.%d-%H%M)" >> "$GITHUB_OUTPUT"
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ steps.v.outputs.version }},enable={{is_default_branch}}
+            type=sha
+          labels: |
+            org.opencontainers.image.title=workhorse
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
+            org.opencontainers.image.description=Home GPU worker: ML jobs over HTTP, steps aside for games.
+      - if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            WORKHORSE_VERSION=${{ steps.v.outputs.version }}
+            WORKHORSE_COMMIT=${{ github.sha }}
+          # Layer cache lives in the registry: the GHA cache (10 GB) is too small for this image.
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:buildcache
+          cache-to: ${{ env.PUBLISH == 'true' && format('type=registry,ref=ghcr.io/{0}:buildcache,mode=max', github.repository) || '' }}
