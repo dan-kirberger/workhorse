@@ -82,3 +82,10 @@ Dockerfile or `requirements-gpu.txt` change. Keep CI green.
 - First request after a model unload takes 20 to 40 s (model load); later ones a few seconds.
 - An agent heartbeat older than `WORKHORSE_AGENT_TTL` (20 s) is ignored, so a crashed agent
   can't leave the worker stuck in "gaming".
+
+## Session workflow
+
+- **Wrap up cleanly**: always commit, push, and open (or update) a PR when wrapping up a session.
+- **Keep status clear**: regularly communicate what's in flight (uncommitted changes, unpushed
+  commits, running background jobs/containers, open PRs) so the owner knows when it's safe to
+  pull the plug and end a session.
