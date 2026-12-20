@@ -73,10 +73,30 @@ works; it just won't notice games, and `/health` says so.
 
 ### Networking
 
+#### Tailscale sidecar (recommended for remote / phone access)
+
+`compose.yaml` includes an optional `tailscale` sidecar that registers workhorse as its own
+tailnet device (`https://workhorse.<your-tailnet>.ts.net`) with automatic HTTPS and no port number,
+so you can manage its ACLs/tags separately from the gaming PC and bypass Windows Firewall rules:
+
+1. In the Tailscale admin console, make sure **MagicDNS** and **HTTPS Certificates** are enabled
+   (DNS settings).
+2. In `.env`, uncomment `COMPOSE_PROFILES=tailscale` (and optionally set `TS_HOSTNAME` or an
+   auth key `TS_AUTHKEY=tskey-auth-...` for unattended/tagged login).
+3. Run `docker compose up -d`. If you didn't set `TS_AUTHKEY`, run `docker logs workhorse-tailscale`
+   and open the `https://login.tailscale.com/a/...` URL to register the device (and disable key
+   expiry in Tailscale admin if you don't want to re-auth later). State persists in the
+   `workhorse-ts-state` volume across restarts.
+
+The desktop agent (`localhost:8770`) and LAN callers keep working alongside it.
+
+#### LAN / host port
+
 By default the port is published on every interface and the token keeps strangers out. To keep
-it on the tailnet only, set `WORKHORSE_BIND` in `.env` to the PC's Tailscale IP (`100.x.y.z`).
-Docker Desktop needs that address to exist when the container starts, so if Tailscale is slow to
-come up after boot, leave it at `0.0.0.0` and firewall the port instead.
+it on the tailnet only without the sidecar, set `WORKHORSE_BIND` in `.env` to the PC's Tailscale IP
+(`100.x.y.z`), or `127.0.0.1` if only the desktop agent and Tailscale sidecar should reach it.
+Docker Desktop needs a non-loopback address to exist when the container starts, so if Tailscale is
+slow to come up after boot, leave it at `0.0.0.0` and firewall the port instead.
 
 Windows Firewall only lets Docker Desktop's port through on networks whose profile its
 "Docker Desktop Backend" rule allows (by default, Public). Check with
@@ -104,6 +124,9 @@ All optional except the token. See `.env.example`.
 | `WORKHORSE_MAX_WAIT`     | `3600`     | cap on a caller's `X-Wait`                               |
 | `WORKHORSE_BIND`         | `0.0.0.0`  | host address the port is published on (compose)          |
 | `WORKHORSE_*_MODEL`      |            | override `SAM`, `WHISPER` or `CUTOUT` model ids          |
+| `COMPOSE_PROFILES`       |            | set to `tailscale` to enable the Tailscale sidecar       |
+| `TS_AUTHKEY`             |            | optional Tailscale auth key (omit for browser login)     |
+| `TS_HOSTNAME`            | `workhorse`| Tailscale device name for the sidecar                    |
 
 ## Development
 
