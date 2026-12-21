@@ -26,6 +26,9 @@ src/workhorse/
 agent/
   workhorse_agent.py  Windows host agent (uv inline-script, psutil): game detection + host GPU stats
   install.ps1         registers the agent as a logon scheduled task (uvw, no window)
+scripts/
+  demo_server.py      GPU-free synthetic demo server (fake NVML GPU, simulated tasks, live traffic)
+  capture_ui.py       Playwright UI smoke check + screenshot/video capture (writes to artifacts/ui-capture/)
 tests/            pytest; a fake GPU and a GPU-free "echo" task (conftest.py)
 Dockerfile, compose.yaml, requirements-gpu.txt   the CUDA image; ML deps live only there
 ```
@@ -38,6 +41,11 @@ uv run ruff check .
 uv run pytest -q
 uv run python -m compileall -q src agent  # the GPU tasks can't be imported without torch
 uv run --script agent/workhorse_agent.py --once --dry-run   # what the agent sees right now
+
+# GPU-free UI demo & Playwright capture (Playwright stays out of core deps / uv.lock):
+uv run python scripts/demo_server.py                                  # interactive synthetic demo on :8771
+uv run --isolated --with playwright playwright install chromium       # once per machine
+uv run --isolated --with playwright python scripts/capture_ui.py      # smoke checks + screenshots/video -> artifacts/ui-capture/
 
 docker compose up -d --build              # build + run the real thing (GPU PC only)
 curl -s localhost:8770/health
@@ -86,6 +94,9 @@ Dockerfile or `requirements-gpu.txt` change. Keep CI green.
 ## Session workflow
 
 - **Wrap up cleanly**: always commit, push, and open (or update) a PR when wrapping up a session.
+- **UI PR proof**: for changes to `/` or `/activity`, run `uv run --isolated --with playwright python scripts/capture_ui.py`
+  to smoke-test the pages and generate fresh screenshots + walkthrough video under the gitignored `artifacts/ui-capture/`
+  directory (attach or link them in the PR; never commit `artifacts/`).
 - **Keep status clear**: regularly communicate what's in flight (uncommitted changes, unpushed
   commits, running background jobs/containers, open PRs) so the owner knows when it's safe to
   pull the plug and end a session.
