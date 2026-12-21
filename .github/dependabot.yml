@@ -1,10 +1,18 @@
 version: 2
+
+# Batch every update (GitHub Actions + Python deps) into a single monthly PR
+# instead of one PR per dependency.
+multi-ecosystem-groups:
+  all-dependencies:
+    schedule:
+      interval: monthly
+
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: monthly
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
   - package-ecosystem: uv
     directory: /
-    schedule:
-      interval: monthly
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
