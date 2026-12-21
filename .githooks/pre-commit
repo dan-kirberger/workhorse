@@ -1,0 +1,56 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${SKIP_GITLEAKS:-0}" = "1" ]; then
+  echo "gitleaks: skipped (SKIP_GITLEAKS=1)" >&2
+  exit 0
+fi
+
+find_gitleaks() {
+  if command -v gitleaks >/dev/null 2>&1; then
+    command -v gitleaks
+    return 0
+  fi
+
+  for candidate in \
+    "${LOCALAPPDATA:-}/Microsoft/WinGet/Links/gitleaks.exe" \
+    "${USERPROFILE:-}/scoop/shims/gitleaks.exe" \
+    "${HOME:-}/.local/bin/gitleaks" \
+    "/usr/local/bin/gitleaks" \
+    "/opt/homebrew/bin/gitleaks"
+  do
+    if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  if [ -n "${LOCALAPPDATA:-}" ] && [ -d "$LOCALAPPDATA/Microsoft/WinGet/Packages" ]; then
+    for candidate in "$LOCALAPPDATA"/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_*/gitleaks.exe; do
+      if [ -x "$candidate" ]; then
+        printf '%s\n' "$candidate"
+        return 0
+      fi
+    done
+  fi
+
+  return 1
+}
+
+GITLEAKS_BIN="$(find_gitleaks || true)"
+
+if [ -z "$GITLEAKS_BIN" ]; then
+  cat >&2 <<'EOF'
+gitleaks pre-commit hook: 'gitleaks' binary not found.
+
+Install gitleaks to commit safely:
+  Windows: winget install Gitleaks.Gitleaks
+  macOS:   brew install gitleaks
+  Linux:   https://github.com/gitleaks/gitleaks/releases
+
+To bypass in an emergency: SKIP_GITLEAKS=1 git commit ...
+EOF
+  exit 1
+fi
+
+exec "$GITLEAKS_BIN" git --pre-commit --staged --redact --verbose --no-banner

@@ -1,0 +1,11 @@
+title = "gitleaks config"
+
+[extend]
+# Inherit all built-in gitleaks secret detection rules.
+useDefault = true
+
+[[rules]]
+id = "tailscale-key"
+description = "Tailscale auth, API, or OAuth client key"
+regex = '''\btskey-(?:auth|api|client|ephemeral)-[A-Za-z0-9_-]{16,}\b'''
+keywords = ["tskey-"]
