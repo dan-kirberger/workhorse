@@ -49,7 +49,10 @@ def build(sched: Scheduler) -> Task:
                 raise HTTPException(400, "give box=x0,y0,x1,y1 or point=x,y (fractions of the frame)")
             pred = lambda: sched.models.get("sam2", _sam)  # noqa: E731
             return await sched.run(
-                "track", lambda: _track(pred(), Path(tmp), len(names), ref, box, point, fps, smooth), wait_s(request)
+                "track",
+                lambda: _track(pred(), Path(tmp), len(names), ref, box, point, fps, smooth),
+                wait_s(request),
+                info=f"{len(names)} frames",
             )
 
     return Task(name="track", model="sam2", vram_gb=6, router=router)

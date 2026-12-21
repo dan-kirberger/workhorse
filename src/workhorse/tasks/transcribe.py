@@ -45,7 +45,7 @@ def build(sched: Scheduler) -> Task:
             return pipe({"raw": audio, "sampling_rate": sr}, return_timestamps=True, chunk_length_s=30, batch_size=8,
                         generate_kwargs=kw)
 
-        out = await sched.run("transcribe", run, wait_s(request))
+        out = await sched.run("transcribe", run, wait_s(request), info=f"{dur:.1f}s audio")
         segs = []
         for c in out.get("chunks", []):
             a, b = c["timestamp"]

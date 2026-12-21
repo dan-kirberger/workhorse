@@ -1,7 +1,9 @@
 """HTTP API. Run with: uvicorn workhorse.app:create_app --factory --host 0.0.0.0 --port 8770
 
   GET  /            status page with pause/resume (for humans)
+  GET  /activity    visual task queue and recent job history (for humans)
   GET  /health      version, capabilities, state and GPU load; no token needed
+  GET  /jobs        active queue, running job, and recent job history (JSON); no token needed
   POST /pause       ?reason=   stop taking jobs and unload models (after the running job)
   POST /resume
   POST /mode        ?on_gaming=pause|share
@@ -24,7 +26,7 @@ from . import API_VERSION, tasks
 from .config import Config
 from .gpuinfo import GpuInfo
 from .models import Models
-from .page import PAGE
+from .page import ACTIVITY_PAGE, PAGE
 from .scheduler import Busy, Scheduler, Task
 
 log = logging.getLogger("workhorse")
@@ -107,9 +109,17 @@ def create_app(cfg: Config | None = None, builders: list[Callable[[Scheduler], T
         sched.report(data)
         return {"state": sched.state(), "mode": sched.mode}
 
+    @app.get("/jobs")
+    def jobs(limit: int | None = None, task: str | None = None, status: str | None = None):
+        return sched.jobs_snapshot(limit=limit, task=task, status=status)
+
     @app.get("/", response_class=HTMLResponse)
     def page():
         return PAGE
+
+    @app.get("/activity", response_class=HTMLResponse)
+    def activity_page():
+        return ACTIVITY_PAGE
 
     if reaper:
         sched.start_reaper()

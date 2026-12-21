@@ -59,7 +59,8 @@ pause or game for up to that long.
    the callers use the same one).
 3. `docker compose up -d`. This pulls `ghcr.io/dan-kirberger/workhorse:latest`; use
    `docker compose up -d --build` to build locally instead.
-4. Open <http://localhost:8770/> for the status page.
+4. Open <http://localhost:8770/> for the status page, or <http://localhost:8770/activity>
+   (linked from the status page) for a live queue and recent job history table (`GET /jobs` for JSON).
 5. **Desktop agent** (detects games): needs [uv](https://docs.astral.sh/uv/).
    `powershell -ExecutionPolicy Bypass -File agent\install.ps1` registers it to start at logon
    with no window. Try it first with `uv run agent/workhorse_agent.py --once --dry-run`.
@@ -122,6 +123,7 @@ All optional except the token. See `.env.example`.
 | `WORKHORSE_TASKS`        | all        | comma-separated capabilities to enable                   |
 | `WORKHORSE_AGENT_TTL`    | `20`       | seconds after which a silent agent is ignored            |
 | `WORKHORSE_MAX_WAIT`     | `3600`     | cap on a caller's `X-Wait`                               |
+| `WORKHORSE_HISTORY`      | `200`      | recent finished/refused jobs kept in memory (`/activity`)|
 | `WORKHORSE_BIND`         | `0.0.0.0`  | host address the port is published on (compose)          |
 | `WORKHORSE_*_MODEL`      |            | override `SAM`, `WHISPER` or `CUTOUT` model ids          |
 | `COMPOSE_PROFILES`       |            | set to `tailscale` to enable the Tailscale sidecar       |

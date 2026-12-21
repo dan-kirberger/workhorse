@@ -34,15 +34,17 @@ def echo_task(sched) -> Task:
     router = APIRouter()
 
     @router.post("/echo")
-    async def echo(request: Request, sleep: float = 0):
+    async def echo(request: Request, sleep: float = 0, fail: bool = False):
         body = await request.body()
 
         def run():
             sched.models.get("echo-model", lambda: object())
             time.sleep(sleep)
+            if fail:
+                raise RuntimeError("boom")
             return {"len": len(body)}
 
-        return await sched.run("echo", run, wait_s(request))
+        return await sched.run("echo", run, wait_s(request), info=f"{len(body)} B")
 
     return Task(name="echo", model="echo-model", vram_gb=4, router=router)
 

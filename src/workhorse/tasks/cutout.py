@@ -41,7 +41,7 @@ def build(sched: Scheduler) -> Task:
             with torch.inference_mode():
                 return model(t)[-1].sigmoid()[0, 0].float().cpu().numpy()
 
-        pred = await sched.run("cutout", run, wait_s(request))
+        pred = await sched.run("cutout", run, wait_s(request), info=f"{img.width}x{img.height}")
         alpha = Image.fromarray((pred * 255).clip(0, 255).astype(np.uint8)).resize(img.size, Image.BILINEAR)
         out = img.convert("RGBA")
         out.putalpha(alpha)
