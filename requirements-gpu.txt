@@ -1,11 +1,11 @@
 # ML stack for the CUDA image, on top of the base image's torch (pinned there, see Dockerfile).
 # SAM 2 is installed from git in the Dockerfile.
-numpy<2.3
+numpy<2.5
 pillow>=10
-opencv-python-headless>=4.10
+opencv-python-headless>=5.1.0.95
 huggingface_hub>=0.26
 transformers>=4.50,<5
-accelerate>=1.0
-timm>=1.0
-kornia>=0.7
+accelerate>=1.16.0
+timm>=1.0.32
+kornia>=0.9.2
 einops>=0.8
