@@ -28,6 +28,8 @@ class Config:
     agent_ttl_s: float = 20
     # Upper bound for a caller's X-Wait (seconds to wait out a pause instead of failing fast).
     max_wait_s: float = 3600
+    # Number of finished/refused/failed jobs kept in memory for the /activity view.
+    history_size: int = 200
     tasks: list[str] = field(default_factory=lambda: list(ALL_TASKS))
     version: str = __version__
 
@@ -44,5 +46,6 @@ class Config:
             on_gaming=on_gaming,
             agent_ttl_s=float(_env("AGENT_TTL", "20")),
             max_wait_s=float(_env("MAX_WAIT", "3600")),
+            history_size=max(0, int(_env("HISTORY", "200"))),
             tasks=tasks,
         )
